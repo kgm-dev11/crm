@@ -91,6 +91,7 @@ router.get(
   '/me',
   requireAuth,
   asyncHandler(async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     res.cookie(CSRF_COOKIE_NAME, req.auth.csrfToken, getCsrfCookieOptions());
     res.status(200).json({
       success: true,
