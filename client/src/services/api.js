@@ -8,6 +8,14 @@ function readCookie(name) {
   return match ? decodeURIComponent(match[1]) : null;
 }
 
+// Held in memory only (never localStorage) so cross-origin deployments
+// (e.g. Vercel -> Render) can echo X-CSRF-Token when cookies live on the API domain.
+let inMemoryCsrfToken = null;
+
+export function setCsrfToken(token) {
+  inMemoryCsrfToken = token || null;
+}
+
 export const api = axios.create({
   baseURL,
   timeout: 15000,
@@ -17,11 +25,11 @@ export const api = axios.create({
   },
 });
 
-// Attach CSRF token from cookie on state-changing requests
+// Attach CSRF token on state-changing requests
 api.interceptors.request.use((config) => {
   const method = String(config.method || 'get').toUpperCase();
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
-    const csrf = readCookie('pv_csrf');
+    const csrf = inMemoryCsrfToken || readCookie('pv_csrf');
     if (csrf) {
       config.headers['X-CSRF-Token'] = csrf;
     }

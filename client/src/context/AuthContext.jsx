@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { crmApi } from '@/services/crmApi';
+import { setCsrfToken } from '@/services/api';
 
 const AuthContext = createContext(null);
 
@@ -10,8 +11,10 @@ export function AuthProvider({ children }) {
   const refreshSession = useCallback(async () => {
     try {
       const data = await crmApi.getMe();
+      setCsrfToken(data?.csrfToken || null);
       setUser(data?.user || null);
     } catch {
+      setCsrfToken(null);
       setUser(null);
     } finally {
       setLoading(false);
@@ -25,6 +28,7 @@ export function AuthProvider({ children }) {
   // Listen for session expiration emitted by Axios interceptor
   useEffect(() => {
     function handleExpired() {
+      setCsrfToken(null);
       setUser(null);
     }
     window.addEventListener('pv-auth-expired', handleExpired);
@@ -33,6 +37,7 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (email, password) => {
     const data = await crmApi.login({ email, password });
+    setCsrfToken(data?.csrfToken || null);
     setUser(data.user);
     return data.user;
   }, []);
@@ -43,6 +48,7 @@ export function AuthProvider({ children }) {
     } catch {
       // Ignore network errors on logout and clear local session state
     } finally {
+      setCsrfToken(null);
       setUser(null);
     }
   }, []);
