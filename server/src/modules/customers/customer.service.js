@@ -1,5 +1,6 @@
 import { prisma } from '../../config/database.js';
 import { ApiError } from '../../utils/ApiError.js';
+import { nextSequenceCode } from '../../utils/sequence.js';
 import { dateToIsoDate, decimalToNumber } from '../../utils/enumMappers.js';
 
 function formatCustomer(c) {
@@ -154,10 +155,8 @@ export async function createCustomer(payload) {
     );
   }
 
-  const count = await prisma.customer.count();
-  const code = `PVC-2026-${String(count + 42).padStart(4, '0')}`;
-
   const created = await prisma.$transaction(async (tx) => {
+    const code = await nextSequenceCode(tx, 'customer', 'customerCode', 'PVC-2026-', 42, 4);
     const cust = await tx.customer.create({
       data: {
         customerCode: code,

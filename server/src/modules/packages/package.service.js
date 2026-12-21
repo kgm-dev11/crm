@@ -1,5 +1,6 @@
 import { prisma } from '../../config/database.js';
 import { ApiError } from '../../utils/ApiError.js';
+import { nextSequenceCode } from '../../utils/sequence.js';
 import {
   decimalToNumber,
   LABEL_TO_PACKAGE_STATUS,
@@ -67,8 +68,7 @@ export async function getPackageById(id) {
 }
 
 export async function createPackage(payload) {
-  const count = await prisma.travelPackage.count();
-  const code = `PVP-2026-${String(count + 10).padStart(3, '0')}`;
+  const code = await nextSequenceCode(prisma, 'travelPackage', 'packageCode', 'PVP-2026-', 10, 3);
 
   const created = await prisma.travelPackage.create({
     data: {

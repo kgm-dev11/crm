@@ -4,6 +4,7 @@ import { prisma } from '../../config/database.js';
 import { asyncHandler } from '../../utils/asyncHandler.js';
 import { validate } from '../../middleware/validate.js';
 import { ApiError } from '../../utils/ApiError.js';
+import { nextSequenceCode } from '../../utils/sequence.js';
 import { requirePermission } from '../auth/auth.middleware.js';
 import { dateToIsoDate } from '../../utils/enumMappers.js';
 
@@ -79,8 +80,7 @@ router.post(
   requirePermission('trip.create'),
   validate({ body: createTripSchema }),
   asyncHandler(async (req, res) => {
-    const count = await prisma.trip.count();
-    const tripCode = `TRP-2026-${String(count + 201).padStart(4, '0')}`;
+    const tripCode = await nextSequenceCode(prisma, 'trip', 'tripCode', 'TRP-2026-', 201, 4);
     const created = await prisma.trip.create({
       data: {
         tripCode,

@@ -1,5 +1,6 @@
 import { prisma } from '../../config/database.js';
 import { ApiError } from '../../utils/ApiError.js';
+import { nextSequenceCode } from '../../utils/sequence.js';
 import {
   dateToIsoDate,
   decimalToNumber,
@@ -103,12 +104,11 @@ export async function getLeadById(id) {
 }
 
 export async function createLead(payload) {
-  const count = await prisma.lead.count();
-  const ref = `LD-2026-${String(421 + count).padStart(4, '0')}`;
   const sourceId = await resolveSourceId(payload.source);
   const status = normalizeEnumInput(payload.status, LABEL_TO_LEAD_STATUS, 'NEW');
 
   const lead = await prisma.$transaction(async (tx) => {
+    const ref = await nextSequenceCode(tx, 'lead', 'referenceCode', 'LD-2026-', 421, 4);
     const created = await tx.lead.create({
       data: {
         referenceCode: ref,
@@ -331,8 +331,7 @@ export async function convertLead(leadId, { createTrip = true } = {}) {
 
     let customerCreated = false;
     if (!customer) {
-      const custCount = await tx.customer.count();
-      const customerCode = `PVC-2026-${String(custCount + 42).padStart(4, '0')}`;
+      const customerCode = await nextSequenceCode(tx, 'customer', 'customerCode', 'PVC-2026-', 42, 4);
       customer = await tx.customer.create({
         data: {
           customerCode,
@@ -363,8 +362,7 @@ export async function convertLead(leadId, { createTrip = true } = {}) {
     // 3. Create Trip if requested and not already present
     let trip = lead.trips[0] || null;
     if (createTrip && !trip) {
-      const tripCount = await tx.trip.count();
-      const tripCode = `TRP-2026-${String(tripCount + 201).padStart(4, '0')}`;
+      const tripCode = await nextSequenceCode(tx, 'trip', 'tripCode', 'TRP-2026-', 201, 4);
       trip = await tx.trip.create({
         data: {
           tripCode,
