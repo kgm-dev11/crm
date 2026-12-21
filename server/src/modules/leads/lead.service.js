@@ -296,15 +296,37 @@ export async function convertLead(leadId, { createTrip = true } = {}) {
       throw new ApiError(409, 'Lead has already been converted to a customer and trip.');
     }
 
-    // 1. Find existing customer or create new
+    // 1. Find explicitly linked customer, or match existing active customer safely.
+    // Never silently link to a different customer's profile just because a phone number is reused.
     let customer = null;
     if (lead.customerId) {
       customer = await tx.customer.findUnique({ where: { id: lead.customerId } });
     }
-    if (!customer) {
-      const orClauses = [{ phone: lead.phone }];
-      if (lead.email) orClauses.push({ email: { equals: lead.email, mode: 'insensitive' } });
-      customer = await tx.customer.findFirst({ where: { OR: orClauses } });
+    if (!customer && lead.email) {
+      const emailMatch = await tx.customer.findFirst({
+        where: { email: { equals: lead.email, mode: 'insensitive' } },
+      });
+      if (emailMatch) {
+        const sameName =
+          emailMatch.fullName.trim().toLowerCase() === lead.customerName.trim().toLowerCase();
+        if (sameName && !emailMatch.archivedAt) {
+          customer = emailMatch;
+        } else {
+          throw new ApiError(
+            409,
+            `Email ${lead.email} already belongs to existing customer "${emailMatch.fullName}" (${emailMatch.customerCode}). Use a unique email for "${lead.customerName}" or link them explicitly.`
+          );
+        }
+      }
+    }
+    if (!customer && lead.phone) {
+      customer = await tx.customer.findFirst({
+        where: {
+          archivedAt: null,
+          phone: lead.phone,
+          fullName: { equals: lead.customerName.trim(), mode: 'insensitive' },
+        },
+      });
     }
 
     let customerCreated = false;
