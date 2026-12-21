@@ -26,6 +26,9 @@ import { createModuleStubRouter } from './utils/moduleStub.js';
 
 export function createApp() {
   const app = express();
+  if (env.isProduction) {
+    app.set('trust proxy', 1);
+  }
 
   app.use(helmet());
 

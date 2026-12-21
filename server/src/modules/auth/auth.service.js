@@ -27,7 +27,7 @@ export function getSessionCookieOptions() {
   return {
     httpOnly: true,
     secure: env.isProduction,
-    sameSite: 'lax',
+    sameSite: env.isProduction ? 'none' : 'lax',
     path: '/',
     maxAge: SESSION_TTL_MS,
   };
@@ -37,7 +37,7 @@ export function getCsrfCookieOptions() {
   return {
     httpOnly: false, // Intentionally readable by SPA to echo in X-CSRF-Token header
     secure: env.isProduction,
-    sameSite: 'lax',
+    sameSite: env.isProduction ? 'none' : 'lax',
     path: '/',
     maxAge: SESSION_TTL_MS,
   };
